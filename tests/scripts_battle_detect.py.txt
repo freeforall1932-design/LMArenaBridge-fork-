@@ -1,0 +1,36 @@
+"""Detect an arena direct-battle response so the caller can retry on a new chat.
+
+Fill BATTLE_MARKERS from a real captured fixture. Never guess.
+"""
+
+BATTLE_MARKERS = (
+    # "<exact string the fixture shows between the two answers>",
+)
+
+DUPLICATE_PREFIX_CHARS = 40
+
+
+def looks_like_battle(response: dict, requested_model: str):
+    returned = response.get("model")
+    if returned and returned != requested_model:
+        return True, "model-mismatch"
+
+    text = ""
+    for choice in response.get("choices") or []:
+        msg = choice.get("message") or {}
+        text += msg.get("content") or ""
+
+    for marker in BATTLE_MARKERS:
+        if marker and marker in text:
+            return True, "marker"
+
+    if len(text) > DUPLICATE_PREFIX_CHARS * 2:
+        head = text[:DUPLICATE_PREFIX_CHARS]
+        if text.count(head) > 1:
+            return True, "duplicate-prefix"
+
+    return False, ""
+
+
+def should_retry(attempt, max_attempts=3):
+    return attempt < max_attempts

@@ -1,0 +1,50 @@
+"""Parse and validate tool calls from fenced tool blocks. Fails closed."""
+
+import json
+import re
+
+FENCE = re.compile(r"```tool\s*(\{.*?\})\s*```", re.S)
+MAX_ARGS = 8000
+
+SCHEMAS = {
+    "read_file": {"required": {"path"}, "optional": set()},
+    "write_file": {"required": {"path", "content"}, "optional": set()},
+}
+
+APPROVAL_REQUIRED = {"write_file"}
+
+
+class ToolCallError(Exception):
+    pass
+
+
+def parse(text):
+    blocks = FENCE.findall(text)
+    if not blocks:
+        raise ToolCallError("no tool block")
+    if len(blocks) > 1:
+        raise ToolCallError(f"expected 1 block, got {len(blocks)}")
+    try:
+        call = json.loads(blocks[0])
+    except json.JSONDecodeError as exc:
+        raise ToolCallError(f"bad json: {exc}") from exc
+    return validate(call)
+
+
+def validate(call):
+    name = call.get("name")
+    if name not in SCHEMAS:
+        raise ToolCallError(f"unknown tool {name!r}")
+    args = call.get("arguments") or {}
+    if not isinstance(args, dict):
+        raise ToolCallError("arguments must be an object")
+    if len(json.dumps(args)) > MAX_ARGS:
+        raise ToolCallError("arguments too large")
+    required = SCHEMAS[name]["required"]
+    missing = required - set(args)
+    if missing:
+        raise ToolCallError(f"missing {sorted(missing)}")
+    extra = set(args) - required - SCHEMAS[name]["optional"]
+    if extra:
+        raise ToolCallError(f"unexpected {sorted(extra)}")
+    return {"name": name, "arguments": args, "needs_approval": name in APPROVAL_REQUIRED}

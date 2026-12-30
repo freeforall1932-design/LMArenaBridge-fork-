@@ -1,0 +1,17 @@
+{
+  "password": "CHANGE-ME-32-RANDOM-CHARS",
+  "arena_accounts": [
+    { "email": "w1@yourdomain", "password": "CHANGE-ME" },
+    { "email": "w2@yourdomain", "password": "CHANGE-ME" },
+    { "email": "w3@yourdomain", "password": "CHANGE-ME" }
+  ],
+  "api_keys": [
+    { "name": "worker-1", "key": "CHANGE-ME-RANDOM", "rpm": 6, "created": "2026-12-30T00:00:00Z" },
+    { "name": "worker-2", "key": "CHANGE-ME-RANDOM", "rpm": 6, "created": "2026-12-30T00:00:00Z" }
+  ],
+  "bid_dodge_turns": 150,
+  "persist_arena_auth_cookie": true,
+  "playwright_browser": "chromium",
+  "proxy_url": "",
+  "auth_tokens": []
+}
